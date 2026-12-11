@@ -1,12 +1,12 @@
 # SpanRelay
 
-[![Verify](https://github.com/AshabaJasper/spanrelay/actions/workflows/check.yml/badge.svg)](https://github.com/AshabaJasper/spanrelay/actions/workflows/check.yml) &nbsp; [Design notes](docs/design.md) · [MIT license](LICENSE) · [Ashaba Joshua Jasper](https://ashabajasper.dev)
+[![Verify](https://github.com/AshabaJasper/spanrelay/actions/workflows/check.yml/badge.svg)](https://github.com/AshabaJasper/spanrelay/actions/workflows/check.yml) &nbsp; **[Open live demo](https://spanrelay-ashaba.vercel.app)** · [Design notes](docs/design.md) · [MIT license](LICENSE) · [Ashaba Joshua Jasper](https://ashabajasper.dev)
 
 **What broke when the intake queue slowed down?** SpanRelay replays a document pipeline request by request. Compare a timeout with a slow archive, then open the trace behind a spike.
 
 **Try it** &nbsp; At 10:08 UTC, the **OCR timeout** scenario has 45 failed requests out of 90. Switch to **Slow archive**. The p95 latency in that window stays above one second while errors fall to zero. Inspect the final span to see where that time went.
 
-![Request histogram above a waterfall of parallel OCR and metadata service calls](docs/demo.png)
+[![Request histogram above a waterfall of parallel OCR and metadata service calls](docs/demo.png)](https://spanrelay-ashaba.vercel.app)
 
 ## Three repeatable incidents
 
