@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+.vercel/
+__pycache__/
+.ruff_cache/
+.env*
+*.sqlite*
+*.zip
+/train.csv
+/test.csv
+*.log
+.DS_Store

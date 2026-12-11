@@ -1,0 +1,33 @@
+{
+  "resourceSpans": [
+    {
+      "scopeSpans": [
+        {
+          "spans": [
+            {
+              "traceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "spanId": "1111111111111111",
+              "name": "POST /intake",
+              "startTimeUnixNano": "1768039200000000000",
+              "endTimeUnixNano": "1768039200420000000",
+              "status": {
+                "code": 1
+              }
+            },
+            {
+              "traceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "spanId": "2222222222222222",
+              "parentSpanId": "1111111111111111",
+              "name": "cache.lookup",
+              "startTimeUnixNano": "1768039200000000123",
+              "endTimeUnixNano": "1768039200012000000",
+              "status": {
+                "code": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
