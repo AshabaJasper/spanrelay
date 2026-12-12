@@ -34,9 +34,12 @@ export function buckets(traces: Trace[], count = 60, fixedMs?: number) {
   const bins = Array.from({ length: count }, () => [] as Trace[]);
   for (const trace of traces)
     bins[Math.floor((trace.at - start) / width)].push(trace);
-  return bins.map((items, i) => ({
+  // Avoid padding a short export with dozens of empty future frames.
+  const used = Math.floor((end - start) / width) + 1;
+  return bins.slice(0, used).map((items, i) => ({
     items,
     at: start + i * width,
+    width,
     summary: summarize(items),
   }));
 }

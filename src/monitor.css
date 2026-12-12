@@ -202,3 +202,25 @@ section select {
     font-size: 10px;
   }
 }
+
+.scope,
+.window {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.scope {
+  margin-bottom: 10px;
+}
+.window {
+  margin-top: 10px;
+}
+.window strong {
+  color: var(--ink);
+}
+.seek span {
+  overflow-wrap: anywhere;
+  max-width: 34%;
+}
+.seek {
+  font-variant-numeric: tabular-nums;
+}

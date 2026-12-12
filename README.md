@@ -4,7 +4,7 @@
 
 **What broke when the intake queue slowed down?** SpanRelay replays a document pipeline request by request. Compare a timeout with a slow archive, then open the trace behind a spike.
 
-**Try it** &nbsp; At 10:08 UTC, the **OCR timeout** scenario has 45 failed requests out of 90. Switch to **Slow archive**. The p95 latency in that window stays above one second while errors fall to zero. Inspect the final span to see where that time went.
+**Try it** &nbsp; At 10:08 UTC, the **OCR timeout** scenario has 46 failed requests out of 91. Switch to **Slow archive**. The selected window’s p95 changes from 1,213 ms to 1,207 ms while errors fall to zero. Inspect the final span to see where that time went.
 
 [![Request histogram above a waterfall of parallel OCR and metadata service calls](docs/demo.png)](https://spanrelay-ashaba.vercel.app)
 
@@ -19,6 +19,10 @@ The simulator uses a fixed seed and a 20-minute window. Summary metrics cover th
 | Healthy traffic | 2,155 | 0 | 401 ms | 0× |
 
 The availability target is 99%. A slow success uses no availability budget. Track a separate latency objective if a late response is also a service failure.
+
+## Read the incident
+
+At 10:08 UTC, the timeout simulation has a 50.5% failure rate in one 20-second window. The full run has an 11.8% failure rate. Using the full average alone would hide the severity of the spike. Follow the slowest request and compare where the waterfall ends. A timeout stops before the archive write, while a slow successful request spends most of its time inside that write.
 
 ## Inspect a trace file
 

@@ -32,6 +32,6 @@ Each trace needs one root and at most 128 distinct spans. Spans may arrive out o
 
 ## Calculations
 
-For imported traces the viewer divides the range of start times into 60 equal buckets with a minimum width of 1 ms. Simulations use fixed 20-second buckets. Roots define request outcomes. A failed child can be retried successfully inside a successful root.
+For imported traces the viewer divides the range of start times into at most 60 equal buckets with a minimum width of 1 ms. Empty intervals between requests are retained. Trailing empty frames are dropped, and subsecond windows show millisecond timestamps. Simulations use fixed 20-second buckets. Roots define request outcomes. A failed child can be retried successfully inside a successful root.
 
 The p95 is the observation at one-based rank `ceil(0.95 × n)`. The error rate is failed roots divided by all roots. Burn divides that rate by `1 − 0.99`. For the timeout scenario, `311 / 2642 / 0.01 ≈ 11.77`. This is a burn rate over the selected dataset, not a forecast of an organisation's remaining monthly budget.

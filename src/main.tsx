@@ -12,7 +12,6 @@ import {
 import { parseOtlp } from "./otlp";
 import "./monitor.css";
 
-const time = (at: number) => new Date(at).toISOString().slice(11, 19);
 const ms = (n: number) =>
   n > 10 ? fmt(n) : Number(n.toPrecision(3)).toString();
 
@@ -78,6 +77,19 @@ function App() {
   const summary = useMemo(() => summarize(traces), [traces]);
   const max = Math.max(...frames.map((b) => b.items.length)),
     frame = frames[index];
+  const last = frames.length - 1;
+  const time = (at: number) => {
+    const iso = new Date(at).toISOString();
+    if (custom) {
+      const crossesDay =
+        Math.floor(frames[0].at / 86400000) !==
+        Math.floor(frames[last].at / 86400000);
+      return iso
+        .slice(crossesDay ? 0 : 11, frame.width < 1000 ? 23 : 19)
+        .replace("T", " ");
+    }
+    return iso.slice(11, 19);
+  };
   const ordered = useMemo(
     () =>
       [...frame.items].sort(
@@ -93,14 +105,14 @@ function App() {
   useEffect(() => {
     if (!running) return;
     const t = setTimeout(() => {
-      if (index === 59) play(false);
+      if (index >= last) play(false);
       else {
         seek(index + 1);
         select(0);
       }
     }, 650);
     return () => clearTimeout(t);
-  }, [running, index]);
+  }, [running, index, last]);
   async function upload(f: File) {
     try {
       if (f.size > 5000000) throw Error("Use an export smaller than 5 MB.");
@@ -124,9 +136,10 @@ function App() {
         <div className="row wrap">
           <button
             className="primary"
+            disabled={!last}
             aria-label={running ? "Pause" : "Play"}
             onClick={() => {
-              if (index === 59) jump(0);
+              if (index === last) jump(0);
               play(!running);
             }}
           >
@@ -178,6 +191,9 @@ function App() {
           {error}
         </p>
       )}
+      <p className="scope">
+        {custom ? "Imported traces" : "Simulated document intake"} · Entire run
+      </p>
       <Stats
         values={[
           ["Requests", fmt(summary.count)],
@@ -227,25 +243,33 @@ function App() {
           ))}
         </div>
       </div>
-      <div className="row seek">
-        <span>{time(frame.at)}</span>
-        <input
-          aria-label="Time bucket"
-          type="range"
-          min={0}
-          max={59}
-          value={index}
-          onChange={(e) => jump(+e.target.value)}
-        />
-        <span>{time(frames[59].at)}</span>
-      </div>
+      {last > 0 && (
+        <div className="row seek">
+          <span>{time(frame.at)}</span>
+          <input
+            aria-label="Time bucket"
+            type="range"
+            min={0}
+            max={last}
+            value={index}
+            onChange={(e) => jump(+e.target.value)}
+          />
+          <span>{time(frames[last].at)}</span>
+        </div>
+      )}
+      <p className="window" aria-live="polite">
+        {time(frame.at)} UTC · {fmt(frame.width)} ms window ·{" "}
+        <strong>
+          {frame.summary.p95 === null
+            ? "No requests"
+            : "P95 " + ms(frame.summary.p95) + " ms"}
+        </strong>{" "}
+        · {frame.summary.failed} failed / {ordered.length} requests
+      </p>
       <section>
         <div className="row between wrap">
           <h2>Distributed trace</h2>
           <div className="row wrap">
-            <small>
-              {frame.summary.failed} failed / {ordered.length} requests
-            </small>
             {!!ordered.length && (
               <select
                 aria-label="Trace by duration"

@@ -45,3 +45,22 @@ test("rejects duplicate spans and malformed identifiers", () => {
     /hex/,
   );
 });
+
+test("short captures truncate trailing blanks while keeping internal gaps", () => {
+  const [one] = parseOtlp(example);
+  assert.equal(buckets([one]).length, 1);
+  const frames = buckets([one, { ...one, at: one.at + 2 }]);
+  assert.deepEqual(
+    frames.map((f) => f.items.length),
+    [1, 0, 1],
+  );
+  assert.equal(frames[0].width, 1);
+  assert.equal(frames[1].summary.p95, null);
+});
+test("selected incident windows are independent of full-run summaries", () => {
+  const peak = buckets(simulate(0), 60, 20000)[24];
+  assert.equal(peak.summary.failed, 46);
+  assert.equal(peak.summary.count, 91);
+  assert.equal(peak.summary.p95, 1213);
+  assert.equal(buckets(simulate(1), 60, 20000)[24].summary.p95, 1207);
+});
