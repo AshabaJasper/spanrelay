@@ -1,0 +1,15 @@
+{
+  "seconds": 480,
+  "requestsPerSecond": 6.5,
+  "seed": 7,
+  "recognitionLimitSeconds": 1.0,
+  "faultOnUnixMs": 1798184564497,
+  "faultOffUnixMs": 1798184684533,
+  "responses": {
+    "200": 2972,
+    "504": 240
+  },
+  "python": "3.13.14",
+  "system": "Windows 11",
+  "opentelemetrySdk": "1.46.2"
+}

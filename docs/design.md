@@ -1,37 +1,56 @@
-# Replay design
+# Design notes
 
-```mermaid
-flowchart LR
-  A[Verify request] --> B[Decode PDF]
-  B --> C[Extract text]
-  B --> D[Read metadata]
-  C --> E[Join results]
-  D --> E
-  E --> F[Archive]
-```
+Why the project is built this way. For a guided tour, read [how it works](how-it-works.md).
 
-## Interpreting the trace
+## Recorded, not generated
 
-Extraction and metadata lookup run in parallel. The join waits for the slower branch. Adding the child durations would double-count work. Read elapsed time from the root. A simulated OCR timeout terminates the request before the archive write. In the second scenario only the write slows down.
+An earlier version made its data with a random number generator. It drew the same shapes, but it only showed that the page agreed with its own generator. The data now comes from a running service, with timings that nobody typed in. The fault is still deliberate. That is useful, because the right answer is known and the analysis can be checked against it.
 
-Replaying a trace changes the selected window, leaving whole-run metrics fixed. Bars count requests by root start time. The trace menu sorts the current bucket by root duration. The viewer aligns spans by offset from the root, so adjacent rows may overlap.
+## Why these choices
+
+| Choice | Reason | Cost |
+| --- | --- | --- |
+| Compare self time between slow and ordinary requests | Finds what changed, not what is always long | Needs enough ordinary requests to compare with |
+| Medians, not averages | A few extreme values cannot move them | Hides the spread inside each group |
+| Slowest 5% as the slow group | Matches p95 and needs no setting | A fault that touches very few requests is diluted |
+| Open-loop load | The slowdown cannot reduce its own traffic | Needs more open connections |
+| Whole recording kept, no sampling | Every number can be recomputed | 720 KB in the repository |
+| Compact copy for the page | The page carries 330 KB, not 6 MB | One more step, checked by a test and by CI |
+| Service and load script in one process | One command, and a clean stop that saves every span | The two share a processor, so very short times include some noise |
 
 ## Import contract
 
-Use an [OTLP JSON export](https://opentelemetry.io/docs/specs/otlp/#json-protobuf-encoding) with `resourceSpans[].scopeSpans[].spans[]`. The [sample](../example.json) is a complete input. Keep the file within 5 MB and 10,000 spans.
+The importer reads [OTLP JSON](https://opentelemetry.io/docs/specs/otlp/#json-protobuf-encoding) as one document or as JSON Lines. The [sample](../recordings/sample.otlp.jsonl) is a working example.
 
-| Field | Contract |
+| Limit | Value |
 | --- | --- |
-| traceId | Nonzero 32-digit hexadecimal ID |
-| spanId, parentSpanId | Nonzero 16-digit hex IDs. Omit the parent for the root |
-| name | Operation name up to 160 characters |
-| startTimeUnixNano, endTimeUnixNano | Unsigned nanosecond decimal strings with positive duration |
-| status.code | Integer 0, 1 or 2. Only 2 counts as an error |
+| File types | `.json`, `.jsonl`, `.ndjson` |
+| File size | 20 MB |
+| Spans in a file | 50,000 |
+| Spans in one trace | 2,000 |
 
-Each trace needs one root and at most 128 distinct spans. Spans may arrive out of order or from different resources. All parents must be present and contain their children in time. Partial sampling, clock skew, asynchronous children that outlive parents and linked traces need different handling. Attributes and logs are ignored.
+| Situation | What happens |
+| --- | --- |
+| A step runs outside its caller's time | Drawn as recorded, with a note |
+| The first step was called by something outside the file | Treated as the request, with a note |
+| Several starting points, a circle, or a repeated span ID | That trace is skipped, with the reason |
+| A span has a bad ID, time or name | That trace is skipped, with the reason |
+| Metrics or logs in the same file | Skipped, with a note |
+| No trace can be drawn | The file is refused and the current data stays |
+
+A request counts as failed when its root span has status code 2. A failed step inside a request that recovered does not count. Attributes, events and links are ignored.
 
 ## Calculations
 
-For imported traces the viewer divides the range of start times into at most 60 equal buckets with a minimum width of 1 ms. Empty intervals between requests are retained. Trailing empty frames are dropped, and subsecond windows show millisecond timestamps. Simulations use fixed 20-second buckets. Roots define request outcomes. A failed child can be retried successfully inside a successful root.
+- **p95** is the value at rank `ceil(0.95 x n)` after sorting (the nearest-rank method). It is always a wait that really happened.
+- **Burn rate** is `failure rate / (1 - 0.99)`. It covers this run only. It does not predict a monthly budget.
+- **Slices** are 10 seconds for the recorded run. An imported file is cut into equal slices of about five requests each, and never more than 60. A request belongs to the slice it started in.
+- **A normal request** is the middle one when the successful requests are sorted by duration.
 
-The p95 is the observation at one-based rank `ceil(0.95 × n)`. The error rate is failed roots divided by all roots. Burn divides that rate by `1 − 0.99`. For the timeout scenario, `311 / 2642 / 0.01 ≈ 11.77`. This is a burn rate over the selected dataset, not a forecast of an organisation's remaining monthly budget.
+## Visual rules
+
+- Amber means one thing in the charts: the step that took the most time itself. The chart also uses a faint amber shade for the period when the fault was on.
+- Red means failed, and a word or icon always comes with it.
+- A hollow bar is a step that was waiting for the steps under it.
+- Two requests that are compared always share one scale.
+- The top bars can be played at real speed, so a second feels like a second.

@@ -1,52 +1,53 @@
-import { Github, ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
-import "./style.css";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-export const fmt = (x: number) =>
-  x.toLocaleString("en-US", { maximumFractionDigits: 0 });
-export const pct = (x: number) =>
-  Number.isFinite(x) ? (x * 100).toFixed(1) + "%" : "—";
-export function Stats({ values }: { values: [string, ReactNode][] }) {
+export const REPO = "https://github.com/AshabaJasper/spanrelay";
+const PORTFOLIO = "https://ashabajasper.github.io/AshabaJasper/";
+
+export function Masthead() {
   return (
-    <div className="stats">
-      {values.map(([k, v]) => (
-        <div key={k} className="stat">
-          <span>{k}</span>
-          <b>{v}</b>
-        </div>
-      ))}
-    </div>
+    <header className="masthead">
+      <div className="page masthead-row">
+        <a className="brand" href="#top">
+          <svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true">
+            <rect x="0" y="1" width="8" height="4" rx="1" />
+            <rect x="4" y="8" width="18" height="4" rx="1" className="brand-hot" />
+            <rect x="18" y="15" width="4" height="4" rx="1" />
+          </svg>
+          spanrelay
+        </a>
+        <nav aria-label="Project links">
+          <a href={PORTFOLIO}>
+            <span className="wide-only">Ashaba Jasper - ML and data portfolio</span>
+            <span className="phone-only">Portfolio</span>
+          </a>
+          <a href={REPO}>Code</a>
+        </nav>
+      </div>
+    </header>
   );
 }
-export function Frame({
-  children,
-  source,
-  icon,
-}: {
-  children: ReactNode;
-  source: ReactNode;
-  icon: ReactNode;
-}) {
+
+/** A page section with its heading in a side column on wide screens. */
+export function SideSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <main>
-      <header>
-        <div className="brand">{icon}SpanRelay</div>
-        <a
-          href="https://github.com/AshabaJasper/spanrelay"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Github size={19} />
-          GitHub <ArrowUpRight size={15} />
-        </a>
-      </header>
-      {children}
-      <footer>
-        {source}
-        <a href="https://ashabajasper.dev">
-          Ashaba Joshua Jasper <ArrowUpRight size={15} />
-        </a>
-      </footer>
-    </main>
+    <section className="side-section" aria-labelledby={id}>
+      <h2 id={id} className="pinned">{title}</h2>
+      <div>{children}</div>
+    </section>
   );
+}
+
+/** Width of an element in pixels, kept up to date when the layout changes. */
+export function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    setWidth(element.clientWidth);
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
 }
